@@ -18,9 +18,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/blocker.js"],
-      "css": ["content/blocker.css"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/blocker.js"
+      ],
       "run_at": "document_start",
       "all_frames": false
     }
@@ -33,5 +36,15 @@
     "16": "assets/icons/icon16.png",
     "48": "assets/icons/icon48.png",
     "128": "assets/icons/icon128.png"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/blocker.css"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
 }

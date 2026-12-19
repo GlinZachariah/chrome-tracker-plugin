@@ -71,7 +71,6 @@
   // Create blocker overlay
   function createBlockerOverlay(domainInfo) {
     const overlay = document.createElement('div');
-    overlay.id = 'time-tracker-blocker';
     overlay.className = 'time-tracker-blocker-overlay';
 
     const domain = getCurrentDomain();
@@ -163,19 +162,56 @@
     return overlay;
   }
 
+  // Shadow root that holds the overlay (keeps styles isolated from the page)
+  let shadowRoot = null;
+  let previousOverflow = null;
+
   // Show blocker overlay
   function showBlocker(domainInfo) {
     // Remove existing overlay if present
     hideBlocker();
 
+    // Host element lives in the page; everything else lives in its shadow root
+    const host = document.createElement('div');
+    host.id = 'time-tracker-blocker';
+    const hostStyles = {
+      position: 'fixed',
+      inset: '0',
+      width: '100vw',
+      height: '100vh',
+      'z-index': '2147483647',
+      display: 'block',
+      margin: '0',
+      padding: '0',
+      border: 'none',
+      // Cover the page immediately, even before the stylesheet finishes loading
+      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+    };
+    for (const [prop, value] of Object.entries(hostStyles)) {
+      host.style.setProperty(prop, value, 'important');
+    }
+
+    shadowRoot = host.attachShadow({ mode: 'closed' });
+
+    const styleLink = document.createElement('link');
+    styleLink.rel = 'stylesheet';
+    styleLink.href = chrome.runtime.getURL('content/blocker.css');
+
     const overlay = createBlockerOverlay(domainInfo);
-    document.documentElement.appendChild(overlay);
+    // Avoid a flash of unstyled content while the stylesheet loads
+    overlay.style.visibility = 'hidden';
+    styleLink.addEventListener('load', () => { overlay.style.visibility = ''; });
+    styleLink.addEventListener('error', () => { overlay.style.visibility = ''; });
+
+    shadowRoot.append(styleLink, overlay);
+    document.documentElement.appendChild(host);
 
     // Set up event listeners
     setupEventListeners();
 
-    // Prevent scrolling on body
-    document.documentElement.style.overflow = 'hidden';
+    // Prevent scrolling on the page, remembering what it was before
+    previousOverflow = document.documentElement.style.getPropertyValue('overflow');
+    document.documentElement.style.setProperty('overflow', 'hidden', 'important');
   }
 
   // Hide blocker overlay
@@ -183,21 +219,31 @@
     const existing = document.getElementById('time-tracker-blocker');
     if (existing) {
       existing.remove();
-      document.documentElement.style.overflow = '';
+      shadowRoot = null;
+      document.documentElement.style.removeProperty('overflow');
+      if (previousOverflow) {
+        document.documentElement.style.setProperty('overflow', previousOverflow);
+      }
+      previousOverflow = null;
     }
+  }
+
+  // Look up an element inside the blocker's shadow root
+  function $(id) {
+    return shadowRoot ? shadowRoot.getElementById(id) : null;
   }
 
   // Set up event listeners for the blocker
   function setupEventListeners() {
-    const form = document.getElementById('extension-request-form');
-    const openOptionsBtn = document.getElementById('open-options-btn');
+    const form = $('extension-request-form');
+    const openOptionsBtn = $('open-options-btn');
 
     if (form) {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const duration = parseInt(document.getElementById('extension-duration').value);
-        const reason = document.getElementById('extension-reason').value;
+        const duration = parseInt($('extension-duration').value);
+        const reason = $('extension-reason').value;
 
         await requestExtension(duration, reason);
       });
@@ -213,8 +259,8 @@
   // Request extension
   async function requestExtension(duration, reason) {
     const domain = getCurrentDomain();
-    const messageDiv = document.getElementById('extension-message');
-    const form = document.getElementById('extension-request-form');
+    const messageDiv = $('extension-message');
+    const form = $('extension-request-form');
 
     try {
       const response = await chrome.runtime.sendMessage({

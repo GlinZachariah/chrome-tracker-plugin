@@ -1,4 +1,12 @@
-/* Time Tracker Blocker Overlay Styles */
+/* Time Tracker Blocker Overlay Styles
+ * Loaded only inside the blocker's Shadow DOM, so nothing here can affect
+ * the host page (and the page's CSS can't affect the overlay).
+ */
+
+:host {
+  all: initial !important;
+}
+
 
 .time-tracker-blocker-overlay {
   position: fixed !important;
@@ -9,10 +17,14 @@
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
   z-index: 2147483647 !important; /* Maximum z-index */
   display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  /* flex-start + auto margins on the card: centred when it fits,
+     fully scrollable (top not clipped) when the window is short */
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif !important;
   overflow-y: auto !important;
+  padding: 20px !important;
+  box-sizing: border-box !important;
 }
 
 .time-tracker-blocker-content {
@@ -23,7 +35,8 @@
   width: 90% !important;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
   text-align: center !important;
-  margin: 20px !important;
+  margin: auto !important;
+  box-sizing: border-box !important;
 }
 
 .time-tracker-blocker-icon {
